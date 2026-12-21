@@ -87,7 +87,25 @@ pausam após 7 dias sem uso; o robô diário grava todo dia, o que deve manter o
    retentativa com espera crescente e pausa entre chamadas para não ser bloqueado.
 5. **Robô com permissão mínima**: o workflow só lê o repositório e nunca roda duas vezes junto.
 
+## Painel na internet (pasta `web/`)
+O painel fica em `web/` e é publicado pela **Vercel**, ligada a este repositório: cada commit
+no `main` vira uma nova versão no ar em ~1 minuto. A Vercel serve **só** a pasta `web/`
+(Root Directory), então o robô, os SQL e qualquer arquivo fora dela nunca vão para o site.
+
+- `index.html`, `style.css`, `app.js`: o painel (HTML/CSS/JS puros, sem build)
+- `fonts/`: fontes Inter e Space Grotesk servidas pelo próprio site (nada de Google Fonts)
+- `vercel.json`: cabeçalhos de segurança
+  - **CSP**: o navegador só aceita código do próprio site e só conversa com
+    `phynwasvovspetnrhcec.supabase.co` (login e dados) e `brasilapi.com.br` (Consultar)
+  - **frame-ancestors / X-Frame-Options**: ninguém consegue embutir o painel em outro site
+  - **Referrer-Policy, HSTS, nosniff, Permissions-Policy**, e `noindex` para o Google não listar
+- `config.js`: a chave *publishable* do Supabase. Ela é pública por natureza (só identifica
+  o projeto), então pode ficar no site; o login pede só e-mail e senha. Os dados continuam
+  protegidos pelo login + RLS (sem login o banco não devolve nada, cadastro público desligado).
+  Nunca coloque ali a chave secret/service_role: o painel recusa.
+
 ## Arquivos
+- `web/`: o painel publicado na Vercel
 - `consulta_cnpj.py`: o programa (Python puro; psycopg só para o banco online)
 - `supabase_schema.sql`: cria a tabela online com segurança
 - `.github/workflows/atualizar-cnpjs.yml`: o robô diário no GitHub Actions

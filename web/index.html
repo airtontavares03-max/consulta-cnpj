@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consulta de CNPJs</title>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="pad">
+  <div class="ttl">
+    <h1 id="h1">Consulta de CNPJs</h1>
+    <p id="sub">Base cadastral validada contra a Receita Federal</p>
+  </div>
+  <div class="seg" role="tablist" aria-label="Escolher visão">
+    <button type="button" role="tab" id="v-crm" data-v="crm" aria-selected="true">Consulta CNPJs</button>
+    <button type="button" role="tab" id="v-cred" data-v="cred" aria-selected="false">Base de Crédito</button>
+  </div>
+  <span class="sp"></span>
+  <input type="file" id="fi" accept=".csv,.txt" hidden>
+  <button type="button" id="bi">Importar lista</button>
+  <button type="button" id="be">Copiar CSV</button>
+  <button type="button" id="bl">Entrar na base online</button>
+</header>
+
+<div class="tools pad">
+  <div class="search">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Digite o CNPJ ou a razão social" autocomplete="off" aria-label="Buscar CNPJ ou razão social">
+  </div>
+  <select id="og" aria-label="Filtrar por origem" hidden></select>
+  <div class="chips" id="chips" role="group" aria-label="Filtrar"></div>
+</div>
+
+<div class="sum pad" id="sum"></div>
+
+<main class="pad">
+  <div class="tw" id="tw">
+    <table>
+      <colgroup id="cg"></colgroup>
+      <thead><tr id="th"></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+  <div class="pager">
+    <span id="pi"></span>
+    <span class="note"><span id="nt"></span> <button type="button" id="br" class="lnk">Restaurar exemplo</button></span>
+    <div><button type="button" id="pp" aria-label="Página anterior">‹</button><button type="button" id="pn" aria-label="Próxima página">›</button></div>
+  </div>
+</main>
+
+<dialog id="dl" aria-labelledby="dt">
+  <div class="dh">
+    <div>
+      <h2 id="dt"></h2>
+      <div class="meta" id="dm"></div>
+    </div>
+    <span class="sp"></span>
+    <div class="act">
+      <button type="button" class="pri" id="bc">Consultar</button>
+      <button type="button" id="bx" aria-label="Fechar">×</button>
+    </div>
+  </div>
+  <div class="db" id="dg"></div>
+  <div class="df">
+    <span class="msg" id="dmsg"></span>
+    <button type="button" class="pri" id="ba" hidden>Aplicar dados da Receita</button>
+  </div>
+</dialog>
+
+<dialog id="ll" aria-labelledby="lt">
+  <form id="lf" autocomplete="on">
+    <h2 id="lt">Entrar na base online</h2>
+    <p class="note" style="margin:0">Use o e-mail e a senha que o administrador criou para você no Supabase. Os dados só aparecem para quem fez login.</p>
+    <label>E-mail<input id="le" type="email" autocomplete="username" required></label>
+    <label>Senha<input id="lp" type="password" autocomplete="current-password" required></label>
+    <div class="err" id="lr" role="alert"></div>
+    <div class="row"><button type="button" id="lc">Cancelar</button><button type="submit" class="pri" id="ls">Entrar</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
