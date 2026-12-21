@@ -391,6 +391,15 @@ function drawDetail(){
   }
 }
 
+// Depois do Consultar logado, o servidor grava o resultado na base. Aqui só atualizamos a tela.
+function marcarGravado(j){
+  if(!j||!j.gravado){if(j&&j.motivo&&j.motivo!=='fora_da_base')toast('Consulta feita, mas não foi salva na base ('+j.motivo+').',6000);return}
+  const st={ok:'ok',divergente:view==='cred'?'ok':'div',nao_encontrado:'nf'}[j.status]||'pend';
+  cur._st=st;cur._checked=quando(j.consultado_em);
+  const r=remote.rows.find(x=>x.cnpj===cur.cnpj);if(r){r._st=st;r.st=st;r.consultado_em=j.consultado_em}
+  remote.cache={};remote.key='';
+  toast(j.status==='nao_encontrado'?'Resultado salvo na base: não encontrado na Receita.':'Consulta salva na base'+(j.divergencias?` · diverge em: ${j.divergencias.replace(/_/g,' ')}`:' · confere com a Receita')+'.',6000);
+}
 async function consult(){
   const btn=$('bc'),c=clean(cur.cnpj);
   btn.disabled=true;btn.innerHTML='<span class="spin"></span>Consultando';
@@ -405,13 +414,14 @@ async function consult(){
       if(res.status===401){sair('Sua sessão expirou. Entre de novo.');throw new Error('Sua sessão expirou. Entre de novo.')}
       if(!res.ok&&res.status!==404&&res.status!==429){let m='';try{m=(await res.json()).erro}catch(e){}throw new Error(m||`A consulta falhou (erro ${res.status}). Tente de novo em instantes.`)}
     }else res=await fetch(API+encodeURIComponent(c),{signal:ctl.signal,headers:{Accept:'application/json'}});
-    if(res.status===404)throw new Error('CNPJ não encontrado na Receita Federal.');
+    if(res.status===404){if(isOnline()){try{marcarGravado(await res.json())}catch(e){}}throw new Error('CNPJ não encontrado na Receita Federal.')}
     if(res.status===429)throw new Error('Muitas consultas seguidas. Aguarde um minuto e tente de novo.');
     if(!res.ok)throw new Error(`A BrasilAPI respondeu com erro ${res.status}. Tente de novo em instantes.`);
-    const d=await res.json();
+    let d=await res.json(),j=null;
+    if(isOnline()){j=d;d=j&&j.dados}
     if(!d||typeof d!=='object'||!d.cnpj)throw new Error('Resposta inesperada da BrasilAPI.');
     apiData=fromApi(d);cur._fromRobo=false;
-    if(isOnline())return;
+    if(isOnline()){marcarGravado(j);return}
     cur._checked=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
     cur._div=RF.some(f=>{const a=String(apiData[f.k]??'').trim(),v=String(cur[f.k]??'').trim();return a&&v&&eqv(f,a)!==eqv(f,v)});
     save();

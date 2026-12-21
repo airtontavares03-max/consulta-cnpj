@@ -98,6 +98,11 @@ no `main` vira uma nova versão no ar em ~1 minuto. A Vercel serve **só** a pas
   porque extensões e firewalls de empresa costumam bloquear brasilapi.com.br. Só responde a quem
   está logado (confere o token no Supabase), aceita só CNPJ válido e devolve só dados da empresa
   (sem sócios, e-mail ou telefone). Sem login, o painel consulta a BrasilAPI direto.
+  **O resultado é salvo na base** com a mesma regra do robô (status, divergências, data). Quem grava
+  é a função, com a chave secreta guardada só na variável `SUPABASE_SECRET_KEY` da Vercel
+  (Settings → Environment Variables, marcada como Sensitive). O navegador não envia dados para
+  gravar e continua sem permissão de escrita no banco (RLS). A função só atualiza CNPJs que já
+  existem na base; não cria linhas novas.
 - `vercel.json`: cabeçalhos de segurança
   - **CSP**: o navegador só aceita código do próprio site e só conversa com
     `phynwasvovspetnrhcec.supabase.co` (login e dados) e `brasilapi.com.br` (Consultar)
