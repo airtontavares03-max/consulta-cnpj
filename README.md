@@ -45,6 +45,9 @@ instalar `pip install -r requirements.txt`. Os mesmos comandos passam a gravar o
 3. Clique em **Connect** (topo da página) → aba **Connection string** → escolha
    **Session pooler** (o GitHub não fala IPv6, por isso não use a "Direct connection").
    Copie o endereço e troque `[YOUR-PASSWORD]` pela senha do passo 1.
+3b. **Carregar os CNPJs**: no **Table Editor**, abra a tabela `empresas` → **Insert → Import data from CSV**
+   e envie o arquivo `importar-supabase.csv` (gerado pelo comando `importar`; não fica no GitHub
+   porque é dado de clientes). Confira que as colunas batem e clique em **Import**.
 4. No repositório do GitHub: **Settings → Secrets and variables → Actions → New repository secret**,
    nome `DATABASE_URL`, valor = o endereço do passo 3. Nunca cole esse endereço no chat nem no código.
 5. Em **Actions → Atualizar base de CNPJs → Run workflow** você roda na hora; depois ele roda sozinho.

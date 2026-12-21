@@ -32,6 +32,7 @@ import csv
 import json
 import os
 import random
+import re
 import sqlite3
 import sys
 import time
@@ -54,6 +55,15 @@ CAMPOS_COMPARA = ["razao_social", "situacao", "municipio", "uf"]
 # No CRM a coluna "situacao" às vezes traz o setor (PRIVADO/PUBLICO/MISTA), que não é
 # situação cadastral. Só comparamos quando o CRM traz um valor que a Receita usa.
 SITUACOES_RF = {"ATIVA", "INAPTA", "BAIXADA", "SUSPENSA", "NULA"}
+
+
+# Alguns cadastros têm e-mail digitado no nome fantasia. E-mail é dado de contato:
+# apagamos qualquer valor que contenha um.
+EMAIL_RE = re.compile(r"[\w.+-]+\s*@\s*[\w-]+(\.[\w-]+)*", re.I)
+
+
+def sem_email(valor):
+    return "" if isinstance(valor, str) and EMAIL_RE.search(valor) else valor
 
 
 # ---------------------------------------------------------------- validação
@@ -113,7 +123,7 @@ def extrair_empresa(d: dict) -> dict:
     pessoais (qsa/sócios, e-mail, telefones)."""
     cnae = str(d.get("cnae_fiscal") or "").zfill(7) if d.get("cnae_fiscal") else ""
     mf = d.get("identificador_matriz_filial")
-    return {
+    return {k: sem_email(v) for k, v in {
         "razao_social": d.get("razao_social") or "",
         "nome_fantasia": d.get("nome_fantasia") or "",
         "situacao": d.get("descricao_situacao_cadastral") or "",
@@ -131,7 +141,7 @@ def extrair_empresa(d: dict) -> dict:
         "mei": _sim_nao(d.get("opcao_pelo_mei")),
         "municipio": d.get("municipio") or "",
         "uf": d.get("uf") or "",
-    }
+    }.items()}
 
 
 class ErroTemporario(Exception):
@@ -265,7 +275,7 @@ def importar(banco: Banco, caminho: str, origem: str) -> None:
             ok = cnpj_valido(cnpj)
             invalidos += not ok
             crm = {k: v for k, v in linha.items()
-                   if k and k != "cnpj" and k.lower() not in COLUNAS_PROIBIDAS and v not in (None, "")}
+                   if k and k != "cnpj" and k.lower() not in COLUNAS_PROIBIDAS and sem_email(v) not in (None, "")}
             lote.append((cnpj, origem, int(ok), json.dumps(crm, ensure_ascii=False),
                          "pendente" if ok else "invalido", agora))
             if len(lote) >= 2000:
