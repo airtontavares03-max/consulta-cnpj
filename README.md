@@ -27,7 +27,7 @@
 
 ## Testar no seu computador (sem banco online)
 ```bash
-python consulta_cnpj.py importar ../dados/crm-empresas.csv --origem crm
+python consulta_cnpj.py importar ../dados/crm-empresas.csv --origem crm --invalidos invalidos.csv
 python consulta_cnpj.py importar ../dados/credito-desqualificados.csv --origem credito
 python consulta_cnpj.py consultar --limite 20        # só 20, para ver funcionando
 python consulta_cnpj.py exportar resultado.csv

@@ -278,7 +278,11 @@ COLUNAS_PROIBIDAS = {"cpf", "email", "e-mail", "telefone", "celular", "socio", "
                      "responsavel", "analista", "parecer"}
 
 
-def importar(banco: Banco, caminho: str, origem: str) -> None:
+def importar(banco: Banco, caminho: str, origem: str, invalidos_csv: str | None = None) -> None:
+    rel_f = open(invalidos_csv, "a", encoding="utf-8", newline="") if invalidos_csv else None
+    relatorio = csv.writer(rel_f, delimiter=";") if rel_f else None
+    if rel_f and rel_f.tell() == 0:
+        relatorio.writerow(["cnpj_digitado", "codigo_crm", "origem"])
     with open(caminho, encoding="utf-8-sig", newline="") as f:
         amostra = f.read(4096)
         f.seek(0)
@@ -300,7 +304,13 @@ def importar(banco: Banco, caminho: str, origem: str) -> None:
                 continue
             vistos.add(cnpj)
             ok = cnpj_valido(cnpj)
-            invalidos += not ok
+            if not ok:
+                # Dígito verificador errado: não dá para consultar na Receita e pode ser
+                # CPF digitado errado. Fica fora da base e vai para uma lista de correção.
+                invalidos += 1
+                if relatorio is not None:
+                    relatorio.writerow([cnpj, linha.get("codigo", ""), origem])
+                continue
             crm = {k: v for k, v in linha.items()
                    if k and k != "cnpj" and k.lower() not in COLUNAS_PROIBIDAS and sem_email(v) not in (None, "")}
             lote.append((cnpj, origem, int(ok), json.dumps(crm, ensure_ascii=False),
@@ -311,8 +321,10 @@ def importar(banco: Banco, caminho: str, origem: str) -> None:
         if lote:
             banco.upsert_importacao(lote)
     # Quem já tinha sido consultado mantém o status antigo; só os novos entram como "pendente".
-    print(f"Importados {len(vistos)} CNPJs únicos de {caminho} "
-          f"({invalidos} com dígito inválido; {cpfs} CPFs de pessoa física ignorados).")
+    if rel_f:
+        rel_f.close()
+    print(f"Importados {len(vistos) - invalidos} CNPJs de {caminho}. Ficaram de fora: "
+          f"{invalidos} com dígito inválido e {cpfs} CPFs de pessoa física.")
 
 
 def comparar(crm: dict, rf: dict) -> list[str]:
@@ -379,6 +391,7 @@ def main(argv=None):
     p.add_argument("--sqlite", default="cnpj.db", help="arquivo SQLite (quando não há DATABASE_URL)")
     sub = p.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("importar"); a.add_argument("csv"); a.add_argument("--origem", default="crm")
+    a.add_argument("--invalidos", help="CSV onde anotar os CNPJs inválidos (para corrigir no CRM)")
     c = sub.add_parser("consultar")
     c.add_argument("--limite", type=int, default=500, help="máximo de CNPJs nesta rodada")
     c.add_argument("--intervalo", type=float, default=1.5, help="segundos entre chamadas")
@@ -399,7 +412,7 @@ def main(argv=None):
         if total == 0:
             sys.exit("ERRO: a tabela empresas está vazia. Importe o CSV antes de consultar.")
     if args.cmd == "importar":
-        importar(banco, args.csv, args.origem)
+        importar(banco, args.csv, args.origem, args.invalidos)
     elif args.cmd == "consultar":
         consultar(banco, args.limite, args.intervalo, args.dias)
     elif args.cmd == "exportar":
