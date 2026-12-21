@@ -359,7 +359,17 @@ def main(argv=None):
     sub.add_parser("resumo")
     args = p.parse_args(argv)
 
-    banco = Banco(os.environ.get("DATABASE_URL"), args.sqlite)
+    url = os.environ.get("DATABASE_URL", "").strip()
+    if os.environ.get("GITHUB_ACTIONS") and not url:
+        # No robô do GitHub, sem banco online o resultado se perderia: falha de propósito.
+        sys.exit("ERRO: o secret DATABASE_URL está vazio ou não existe no repositório.")
+    print("Banco:", "Postgres online" if url else f"SQLite local ({args.sqlite})")
+    banco = Banco(url or None, args.sqlite)
+    if args.cmd == "consultar":
+        total = banco.q("SELECT COUNT(*) FROM empresas").fetchone()[0]
+        print(f"A tabela empresas tem {total} CNPJs.")
+        if total == 0:
+            sys.exit("ERRO: a tabela empresas está vazia. Importe o CSV antes de consultar.")
     if args.cmd == "importar":
         importar(banco, args.csv, args.origem)
     elif args.cmd == "consultar":
