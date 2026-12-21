@@ -99,8 +99,10 @@ no `main` vira uma nova versão no ar em ~1 minuto. A Vercel serve **só** a pas
     `phynwasvovspetnrhcec.supabase.co` (login e dados) e `brasilapi.com.br` (Consultar)
   - **frame-ancestors / X-Frame-Options**: ninguém consegue embutir o painel em outro site
   - **Referrer-Policy, HSTS, nosniff, Permissions-Policy**, e `noindex` para o Google não listar
-- Os dados só aparecem depois do login (RLS no Supabase, cadastro público desligado).
-  A chave *publishable* é pedida na tela e guardada só no navegador de quem usa.
+- `config.js`: a chave *publishable* do Supabase. Ela é pública por natureza (só identifica
+  o projeto), então pode ficar no site; o login pede só e-mail e senha. Os dados continuam
+  protegidos pelo login + RLS (sem login o banco não devolve nada, cadastro público desligado).
+  Nunca coloque ali a chave secret/service_role: o painel recusa.
 
 ## Arquivos
 - `web/`: o painel publicado na Vercel

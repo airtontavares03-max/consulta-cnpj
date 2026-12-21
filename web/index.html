@@ -75,7 +75,6 @@
     <p class="note" style="margin:0">Use o e-mail e a senha que o administrador criou para você no Supabase. Os dados só aparecem para quem fez login.</p>
     <label>E-mail<input id="le" type="email" autocomplete="username" required></label>
     <label>Senha<input id="lp" type="password" autocomplete="current-password" required></label>
-    <label id="lkw">Chave pública do projeto (publishable)<input id="lk" type="text" autocomplete="off" spellcheck="false" placeholder="sb_publishable_..."></label>
     <div class="err" id="lr" role="alert"></div>
     <div class="row"><button type="button" id="lc">Cancelar</button><button type="submit" class="pri" id="ls">Entrar</button></div>
   </form>
@@ -83,6 +82,7 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script src="config.js"></script>
 <script src="app.js"></script>
 
 </body>

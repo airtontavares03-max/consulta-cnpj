@@ -5,14 +5,19 @@ const API='https://brasilapi.com.br/api/cnpj/v1/';
 // Só vai no navegador a chave PÚBLICA (publishable/anon). Quem protege os dados é o RLS do banco:
 // sem login, o banco não devolve nenhuma linha. Nunca use aqui a chave secret/service_role.
 const SB_URL='https://phynwasvovspetnrhcec.supabase.co';
-const sb={key:localStorage.getItem('sb-key')||'',s:null};
+// A chave publishable fica fixa em config.js (é pública por natureza). Se alguém colocar ali
+// uma chave secreta por engano, chaveSegura() recusa e o painel não a usa.
+const SB_KEY=String((window.PAINEL_CONFIG||{}).supabasePublishableKey||'').trim();
+const SB_KEY_ERR=chaveSegura(SB_KEY);
+const sb={key:SB_KEY_ERR?'':SB_KEY,s:null};
+try{localStorage.removeItem('sb-key')}catch(e){}
 try{sb.s=JSON.parse(sessionStorage.getItem('sb-sess')||'null')}catch(e){sb.s=null}
 const isOnline=()=>!!(sb.s&&sb.key);
 function chaveSegura(k){
   k=String(k||'').trim();
   if(/^sb_secret_/i.test(k))return 'Essa é a chave SECRETA. Ela nunca pode ir para o navegador: use a chave publishable.';
   if(/^eyJ/.test(k)){try{const p=JSON.parse(atob(k.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));if(p.role!=='anon')return 'Essa chave não é a pública (anon). Use a chave publishable.'}catch(e){return 'Chave em formato desconhecido.'}return ''}
-  return /^sb_publishable_[A-Za-z0-9_-]+$/.test(k)?'':'Cole a chave que começa com sb_publishable_.';
+  return /^sb_publishable_[A-Za-z0-9_-]+$/.test(k)?'':'O painel está sem a chave publishable do Supabase (arquivo config.js).';
 }
 function guardarSessao(d){
   sb.s={a:d.access_token,r:d.refresh_token,exp:Date.now()+(d.expires_in||3600)*1000-60000,email:d.user&&d.user.email||''};
@@ -473,16 +478,15 @@ document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.clo
 addEventListener('hashchange',()=>setView(location.hash==='#credito'?'cred':'crm'));
 $('q').addEventListener('input',()=>{page=0;clearTimeout(render.t);render.t=setTimeout(render,isOnline()?350:0)});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const l=rows();if(l.length===1)open(l[0].cnpj)}});
-$('bl').addEventListener('click',()=>{if(isOnline())return sair('Você saiu da base online. O painel voltou para a base local.');$('lkw').hidden=!!sb.key;$('lr').textContent='';$('ll').showModal();$('le').focus()});
+$('bl').addEventListener('click',()=>{if(isOnline())return sair('Você saiu da base online. O painel voltou para a base local.');$('lr').textContent='';$('ll').showModal();$('le').focus()});
 $('lc').addEventListener('click',()=>$('ll').close());
 $('lf').addEventListener('submit',async e=>{
   e.preventDefault();
-  const k=$('lkw').hidden?sb.key:$('lk').value.replace(/[\s\u200B-\u200D\uFEFF"'`]/g,''),err=chaveSegura(k);
-  if(err){$('lkw').hidden=false;$('lr').textContent=err;return}
+  if(!sb.key){$('lr').textContent=SB_KEY_ERR||'O painel está sem a chave publishable do Supabase.';return}
   $('ls').disabled=true;$('lr').textContent='';
-  try{sb.key=k;await sbAuth('password',{email:$('le').value.trim(),password:$('lp').value});localStorage.setItem('sb-key',k);
+  try{await sbAuth('password',{email:$('le').value.trim(),password:$('lp').value});
     $('lp').value='';$('ll').close();page=0;filter='all';remote.key='';remote.cache={};render();toast('Conectado à base online.')}
-  catch(e){$('lr').textContent=e instanceof TypeError?'Não consegui falar com o Supabase. Verifique sua internet ou se alguma extensão do navegador está bloqueando o site.':e.message;if(/chave/i.test(e.message)){$('lkw').hidden=false;localStorage.removeItem('sb-key');sb.key=''}}
+  catch(e){$('lr').textContent=e instanceof TypeError?'Não consegui falar com o Supabase. Verifique sua internet ou se alguma extensão do navegador está bloqueando o site.':e.message}
   finally{$('ls').disabled=false}
 });
 $('og').addEventListener('change',e=>{origem=e.target.value;page=0;render()});
