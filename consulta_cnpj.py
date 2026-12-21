@@ -89,6 +89,30 @@ def cnpj_valido(cnpj: str) -> bool:
     return cnpj[12] == dv(cnpj[:12]) and cnpj[13] == dv(cnpj[:13])
 
 
+def cpf_valido(cpf: str) -> bool:
+    d = cpf.zfill(11)
+    if len(d) != 11 or not d.isdigit() or d == d[0] * 11:
+        return False
+    for n in (9, 10):
+        t = sum(int(d[i]) * (n + 1 - i) for i in range(n))
+        if (t * 10) % 11 % 10 != int(d[n]):
+            return False
+    return True
+
+
+def parece_cpf(cnpj: str) -> bool:
+    """CPF (pessoa física) que virou "CNPJ" ao ganhar zeros à esquerda.
+    Regra: sem os zeros cabe em 11 dígitos, é um CPF válido e
+      - ou não é um CNPJ válido,
+      - ou é CNPJ válido mas o número da filial (posições 9-12) é > 0100,
+        o que quase nunca acontece em CNPJ de verdade.
+    Ex.: 00000151870551 é o CPF 001.518.705-51, não um CNPJ."""
+    resto = cnpj.lstrip("0")
+    if not resto or len(resto) > 11 or not cpf_valido(resto):
+        return False
+    return not cnpj_valido(cnpj) or int(cnpj[8:12]) > 100
+
+
 def normalizar(txt: str) -> str:
     """Para comparar textos: sem acento, maiúsculo, sem pontuação, sem espaços duplicados.
     Ex.: "GCS Indústria Gráfica, Visual" == "GCS INDUSTRIA GRAFICA VISUAL"."""
@@ -266,10 +290,13 @@ def importar(banco: Banco, caminho: str, origem: str) -> None:
         if proibidas:
             print(f"Aviso: ignorando colunas com possível dado pessoal: {proibidas}")
         agora = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        lote, vistos, invalidos = [], set(), 0
+        lote, vistos, invalidos, cpfs = [], set(), 0, 0
         for linha in leitor:
             cnpj = limpar_cnpj(linha.get("cnpj"))
             if not cnpj or cnpj in vistos:
+                continue
+            if parece_cpf(cnpj):
+                cpfs += 1  # pessoa física: dado pessoal, fica fora da base
                 continue
             vistos.add(cnpj)
             ok = cnpj_valido(cnpj)
@@ -284,7 +311,8 @@ def importar(banco: Banco, caminho: str, origem: str) -> None:
         if lote:
             banco.upsert_importacao(lote)
     # Quem já tinha sido consultado mantém o status antigo; só os novos entram como "pendente".
-    print(f"Importados {len(vistos)} CNPJs únicos de {caminho} ({invalidos} com dígito inválido).")
+    print(f"Importados {len(vistos)} CNPJs únicos de {caminho} "
+          f"({invalidos} com dígito inválido; {cpfs} CPFs de pessoa física ignorados).")
 
 
 def comparar(crm: dict, rf: dict) -> list[str]:
