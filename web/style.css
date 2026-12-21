@@ -194,3 +194,6 @@ select{min-height:44px;border:1px solid var(--line);border-radius:10px;backgroun
 #ll .err{color:var(--bad);font-size:14px;min-height:20px}
 .on{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
 .on .dot{background:#fff}
+header{gap:12px}
+header .acts{display:flex;gap:8px;flex-wrap:wrap}
+header .acts button{padding:0 12px;font-size:14px}
