@@ -473,6 +473,45 @@ async function copyCsv(){
   catch(e){toast('O navegador não permitiu copiar. Tente de novo pelo arquivo local.')}
 }
 
+// ---------- extrair planilha só com CNPJs já consultados na Receita ----------
+// Baixa um CSV (abre no Excel) com os dados atualizados da Receita de cada CNPJ que o robô
+// (ou o Consultar) já checou: status Validado/Divergente. Pendentes, não encontrados e
+// inválidos ficam de fora. Só dados da empresa: nada de sócios, e-mail ou telefone.
+const EXP_RF=['razao_social','nome_fantasia','situacao','data_situacao','cnae','cnae_desc','natureza','classif','porte','capital','abertura','idade','matriz','simples','municipio','uf'].map(k=>F.find(f=>f.k===k));
+const EXP_CRM=[['razao_social','Razão social no CRM'],['situacao','Situação no CRM'],['municipio','Município no CRM'],['uf','UF no CRM']];
+const csvCel=v=>{v=String(v??'').replace(/\r?\n/g,' ');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[;"]/.test(v)?`"${v.replace(/"/g,'""')}"`:v};
+async function sbTodos(path,campo){
+  // O Supabase entrega no máximo 1.000 linhas por vez: buscamos em páginas.
+  const out=[];for(let i=0;;i+=1000){const r=(await sbGet(`${path}&order=${campo}&limit=1000&offset=${i}`)).rows;out.push(...r);if(r.length<1000)return out}
+}
+async function exportarAtualizados(){
+  const btn=$('bdl'),cred=view==='cred';let lista=[];
+  btn.disabled=true;const txt=btn.textContent;btn.textContent='Preparando...';
+  try{
+    if(isOnline()){
+      const pj=v=>{try{return typeof v==='string'?JSON.parse(v):(v||{})}catch(e){return {}}};
+      let det=await sbTodos('painel_detalhe?select=cnpj,status,divergencias,consultado_em,crm_dados,rf_dados'+(cred?',cred_dados&cred_dados=not.is.null':'')+'&status=in.(ok,divergente)','cnpj');
+      if(!cred){const crm=new Set((await sbTodos('painel_crm?select=cnpj&st=in.(ok,div)','cnpj')).map(r=>r.cnpj));det=det.filter(d=>crm.has(d.cnpj))}
+      lista=det.map(d=>{const c=pj(d.crm_dados),cr=pj(d.cred_dados);return {cnpj:d.cnpj,codigo:c.codigo,motivo:cr.motivo,detalhe:cr.detalhe,
+        st:d.status==='divergente'?'Divergente':'Validado',div:d.divergencias||'',quando:d.consultado_em?quando(d.consultado_em):'',crm:c,rf:fromStored(pj(d.rf_dados))||{}}});
+    }else{
+      lista=base().filter(r=>r._checked&&r._checked!=='exemplo'&&['ok','div'].includes(cfg().status(r))).map(r=>({cnpj:r.cnpj,codigo:r.codigo,motivo:r.motivo,detalhe:r.detalhe,
+        st:cfg().status(r)==='div'?'Divergente':'Validado',div:'',quando:r._checked,crm:{},rf:r}));
+    }
+    if(!lista.length)return toast(isOnline()?'Ainda não há CNPJs consultados nesta visão. O robô consulta 1.800 por noite.':'Nenhum CNPJ desta base foi consultado ainda. Entre na base online para baixar o que o robô já atualizou.',7000);
+    const cols=[['CNPJ',r=>fmt(clean(r.cnpj))],...(cred?[['Motivo',r=>MOT[r.motivo]?.t||''],['Regra / motivo',r=>r.detalhe]]:[['Código CRM',r=>r.codigo]]),
+      ['Status',r=>r.st],['Campos divergentes',r=>r.div],['Consultado em',r=>r.quando],
+      ...EXP_RF.map(f=>[f.l+' (Receita)',r=>r.rf[f.k]]),...(cred||!isOnline()?[]:EXP_CRM.map(([k,l])=>[l,r=>r.crm[k]]))];
+    const linhas=[cols.map(c=>csvCel(c[0])).join(';'),...lista.map(r=>cols.map(c=>csvCel(c[1](r))).join(';'))];
+    const blob=new Blob(['\ufeff'+linhas.join('\r\n')],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a'),hoje=new Date().toISOString().slice(0,10);
+    a.href=URL.createObjectURL(blob);a.download=`cnpjs-atualizados-${cred?'credito':'crm'}-${hoje}.csv`;
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    toast(`${N(lista.length)} CNPJs consultados baixados em ${a.download}.`,6000);
+  }catch(e){if(e.message!=='401')toast(e.message,6000)}
+  finally{btn.disabled=false;btn.textContent=txt}
+}
+
 // ---------- eventos ----------
 document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)setView(b.dataset.v)});
 addEventListener('hashchange',()=>setView(location.hash==='#credito'?'cred':'crm'));
@@ -503,6 +542,7 @@ $('dl').addEventListener('click',e=>{if(e.target===$('dl'))$('dl').close()});
 $('bi').addEventListener('click',()=>$('fi').click());
 $('fi').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toast('Lendo o arquivo…',60000);setTimeout(async()=>importText(await f.text()),30)});
 $('be').addEventListener('click',copyCsv);
+$('bdl').addEventListener('click',exportarAtualizados);
 $('br').addEventListener('click',()=>{data[view]=fresh(view);page=0;filter='all';origem='';save();render();toast('Base de exemplo restaurada.')});
 const ro=new ResizeObserver(()=>render());ro.observe($('tw'));
 addEventListener('claude:export',e=>e.detail.setRows('#tb',rows().map(r=>({CNPJ:fmt(r.cnpj),'Razão social':r.razao_social||'',...(view==='cred'?{Motivo:MOT[r.motivo]?.t||'',Regra:r.detalhe||'',Origem:r.origem||''}:{}),Segmento:r.segmento||'','Município':r.municipio||'',UF:r.uf||'',Status:cfg().st[cfg().status(r)].t}))));
