@@ -1,0 +1,37 @@
+# Robô que roda sozinho no GitHub (grátis em repositório privado até 2.000 min/mês).
+# Toda madrugada consulta um lote de CNPJs e grava no banco online.
+name: Atualizar base de CNPJs
+
+on:
+  schedule:
+    - cron: "0 6 * * *"      # 06:00 UTC = 03:00 em Brasília, todo dia
+  workflow_dispatch:          # botão "Run workflow" para rodar na hora
+    inputs:
+      limite:
+        description: "Quantos CNPJs consultar nesta rodada"
+        default: "1800"
+
+permissions:
+  contents: read              # o robô só lê o código; não altera o repositório
+
+concurrency:
+  group: atualizar-cnpjs      # nunca roda duas vezes ao mesmo tempo
+  cancel-in-progress: false
+
+jobs:
+  consultar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Consultar BrasilAPI e gravar no banco
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}   # senha guardada como "secret", nunca no código
+          LIMITE: ${{ github.event.inputs.limite || '1800' }}   # via variável: evita injeção de comando
+        run: |
+          case "$LIMITE" in ''|*[!0-9]*) echo "limite precisa ser um número"; exit 1;; esac
+          python consulta_cnpj.py consultar --limite "$LIMITE" --intervalo 1.5 --dias 45

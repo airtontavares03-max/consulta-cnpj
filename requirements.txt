@@ -1,0 +1,3 @@
+# Só é preciso para gravar no banco online (Postgres/Supabase).
+# Para testar com SQLite local, o Python puro basta.
+psycopg[binary]==3.2.*
