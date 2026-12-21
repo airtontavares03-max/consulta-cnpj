@@ -197,3 +197,9 @@ select{min-height:44px;border:1px solid var(--line);border-radius:10px;backgroun
 header{gap:12px}
 header .acts{display:flex;gap:8px;flex-wrap:wrap}
 header .acts button{padding:0 12px;font-size:14px}
+/* Sem login: só o cabeçalho aparece (privacidade). */
+body.locked .seg,body.locked .tools,body.locked .sum,body.locked main,body.locked #bi,body.locked #be,body.locked #bdl{display:none}
+body.locked header{min-height:100vh;align-content:center;justify-content:center;flex-direction:column;text-align:center;gap:20px}
+body.locked header .sp{display:none}
+body.locked #bl{min-height:44px;padding:0 28px;font-size:16px;background:#fff;color:var(--cob);border-color:#fff}
+body.locked #bl:hover{background:#fff3ec}
