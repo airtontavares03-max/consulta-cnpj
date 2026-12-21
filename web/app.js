@@ -243,6 +243,16 @@ const legend=parts=>`<div class="legend">${parts.map(([n,c,t])=>`<span><i class=
 const N=n=>n.toLocaleString('pt-BR');
 
 function render(){
+  // Sem login, a página mostra só o cabeçalho: nenhum dado, contagem, filtro ou botão de dados.
+  const locked=!isOnline();document.body.classList.toggle('locked',locked);
+  if(locked){
+    document.title='Consultas';$('h1').textContent='Consultas';
+    $('sub').textContent='Acesso restrito. Entre com seu e-mail e senha para ver a base.';
+    $('bl').textContent='Entrar';$('bl').title='Entrar com e-mail e senha';
+    for(const id of ['tb','th','cg','chips','sum','pi','nt'])$(id).innerHTML='';
+    if($('dl').open)$('dl').close();
+    return;
+  }
   const on=isOnline(),c=cfg(),b=on?[]:base(),counts={};
   for(const k in c.st)counts[k]=0;
   if(on){const rc=remote.cache[view];if(rc)for(const k in rc.c)counts[k]=rc.c[k]}
