@@ -386,7 +386,15 @@ async function consult(){
   btn.disabled=true;btn.innerHTML='<span class="spin"></span>Consultando';
   const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),15000);
   try{
-    const res=await fetch(API+encodeURIComponent(c),{signal:ctl.signal,headers:{Accept:'application/json'}});
+    // Logado: consulta pelo próprio site (/api/cnpj), que extensões e firewalls não bloqueiam.
+    // Sem login: vai direto na BrasilAPI.
+    let res;
+    if(isOnline()){
+      if(Date.now()>sb.s.exp){try{await sbAuth('refresh_token',{refresh_token:sb.s.r})}catch(e){sair('Sua sessão expirou. Entre de novo.');throw new Error('Sua sessão expirou. Entre de novo.')}}
+      res=await fetch('/api/cnpj?c='+encodeURIComponent(c),{signal:ctl.signal,headers:{Accept:'application/json',Authorization:'Bearer '+sb.s.a}});
+      if(res.status===401){sair('Sua sessão expirou. Entre de novo.');throw new Error('Sua sessão expirou. Entre de novo.')}
+      if(!res.ok&&res.status!==404&&res.status!==429){let m='';try{m=(await res.json()).erro}catch(e){}throw new Error(m||`A consulta falhou (erro ${res.status}). Tente de novo em instantes.`)}
+    }else res=await fetch(API+encodeURIComponent(c),{signal:ctl.signal,headers:{Accept:'application/json'}});
     if(res.status===404)throw new Error('CNPJ não encontrado na Receita Federal.');
     if(res.status===429)throw new Error('Muitas consultas seguidas. Aguarde um minuto e tente de novo.');
     if(!res.ok)throw new Error(`A BrasilAPI respondeu com erro ${res.status}. Tente de novo em instantes.`);
@@ -398,7 +406,7 @@ async function consult(){
     cur._div=RF.some(f=>{const a=String(apiData[f.k]??'').trim(),v=String(cur[f.k]??'').trim();return a&&v&&eqv(f,a)!==eqv(f,v)});
     save();
   }catch(e){
-    toast(e.name==='AbortError'?'A consulta demorou demais (15 s). Tente de novo.':e instanceof TypeError?(location.protocol==='file:'||/^https?:$/.test(location.protocol)&&!/claude/.test(location.hostname)?'O navegador bloqueou o acesso à BrasilAPI. Isso costuma ser uma extensão (bloqueador de anúncios ou de privacidade) ou o firewall da empresa. Teste abrindo o painel numa janela anônima.':'Não foi possível acessar a BrasilAPI daqui. Abra o arquivo cnpj-consulta.html no seu navegador para consultar ao vivo.'):e.message,9000);console.warn('BrasilAPI:',e);
+    toast(e.name==='AbortError'?'A consulta demorou demais (15 s). Tente de novo.':e instanceof TypeError?(location.protocol==='file:'||/^https?:$/.test(location.protocol)&&!/claude/.test(location.hostname)?(isOnline()?'Não consegui completar a consulta. Confira a internet e tente de novo.':'O navegador bloqueou o acesso à BrasilAPI (extensão ou firewall da empresa). Entre na base online: logado, a consulta passa pelo próprio site.'):'Não foi possível acessar a BrasilAPI daqui. Abra o arquivo cnpj-consulta.html no seu navegador para consultar ao vivo.'):e.message,9000);console.warn('BrasilAPI:',e);
   }finally{clearTimeout(to);drawDetail();render()}
 }
 

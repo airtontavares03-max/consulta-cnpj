@@ -94,6 +94,10 @@ no `main` vira uma nova versão no ar em ~1 minuto. A Vercel serve **só** a pas
 
 - `index.html`, `style.css`, `app.js`: o painel (HTML/CSS/JS puros, sem build)
 - `fonts/`: fontes Inter e Space Grotesk servidas pelo próprio site (nada de Google Fonts)
+- `api/cnpj.mjs`: função da Vercel que faz o **Consultar** pelo próprio site (`/api/cnpj?c=...`),
+  porque extensões e firewalls de empresa costumam bloquear brasilapi.com.br. Só responde a quem
+  está logado (confere o token no Supabase), aceita só CNPJ válido e devolve só dados da empresa
+  (sem sócios, e-mail ou telefone). Sem login, o painel consulta a BrasilAPI direto.
 - `vercel.json`: cabeçalhos de segurança
   - **CSP**: o navegador só aceita código do próprio site e só conversa com
     `phynwasvovspetnrhcec.supabase.co` (login e dados) e `brasilapi.com.br` (Consultar)
