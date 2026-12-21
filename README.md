@@ -55,6 +55,20 @@ instalar `pip install -r requirements.txt`. Os mesmos comandos passam a gravar o
 Plano grátis do Supabase: 500 MB (a base inteira deve ocupar ~150 MB). Projetos grátis
 pausam após 7 dias sem uso; o robô diário grava todo dia, o que deve manter o projeto ativo.
 
+## Painel lendo a base online
+1. No SQL Editor do Supabase, rode `supabase_painel.sql`. Ele cria a tabela `credito`, as visões
+   do painel e a regra "só quem fez login lê". Ninguém grava pelo painel; só o robô grava.
+2. **Table Editor → credito → Insert → Import data from CSV**: envie `credito-supabase.csv`.
+3. **Authentication → Sign In / Providers**: desligue **Allow new users to sign up**
+   (assim só entra quem você cadastrar).
+4. **Authentication → Users → Add user → Create new user**: e-mail e senha de cada pessoa,
+   com **Auto Confirm User** marcado.
+5. **Project Settings → API Keys**: copie a chave **publishable** (`sb_publishable_...`).
+   Ela é pública por natureza: quem protege os dados é o login + RLS. **Nunca** use a chave
+   `secret`/`service_role` no painel (o painel recusa se você tentar).
+6. Abra `cnpj-consulta.html` no navegador (duplo clique no arquivo), clique em
+   **Entrar na base online** e informe e-mail, senha e, na primeira vez, a chave publishable.
+
 ## Quanto tempo leva
 - São ~80.550 CNPJs únicos (CRM + crédito; 5.802 do crédito também estão no CRM).
 - A 1,5 s por consulta: **~34 horas** para a primeira passada completa.
